@@ -15,6 +15,7 @@ package com.apm.data.packages
 		public static const TYPE_ANE:String = "ane";
 		public static const TYPE_SWC:String = "swc";
 		public static const TYPE_SRC:String = "src";
+		public static const TYPE_BIN:String = "bin";
 		
 		
 		////////////////////////////////////////////////////////

@@ -27,6 +27,7 @@ package com.apm.client
 	import com.apm.client.commands.project.GenerateAppDescriptorCommand;
 	import com.apm.client.commands.project.GenerateConfigCommand;
 	import com.apm.client.commands.project.InitCommand;
+	import com.apm.client.commands.project.InitCreateCommand;
 	import com.apm.client.commands.project.ProjectCommand;
 	import com.apm.client.commands.project.ProjectConfigCommand;
 	import com.apm.client.config.RunConfig;
@@ -104,6 +105,7 @@ package com.apm.client
 			
 			// project commands
 			addCommand( InitCommand.NAME, InitCommand );
+			addCommand( InitCreateCommand.NAME, InitCreateCommand );
 			addCommand( ProjectCommand.NAME, ProjectCommand );
 			addCommand( ProjectConfigCommand.NAME, ProjectConfigCommand );
 			addCommand( GenerateAppDescriptorCommand.NAME, GenerateAppDescriptorCommand );
