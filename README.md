@@ -20,6 +20,14 @@ This project runs in combination with the [APM repository](https://github.com/ai
 
 See the [wiki](https://github.com/airsdk/apm/wiki) for details.
 
+## Development Guides
+
+The following guides are intended to help contributors and maintainers extend `apm` safely:
+
+- [Architecture Guide](docs/ARCHITECTURE.md)
+- [Extending Commands](docs/EXTENDING_COMMANDS.md)
+- [Testing Playbook](docs/TESTING_PLAYBOOK.md)
+
 ## Get involved
 
 Have a look at the [contributing guidelines](https://github.com/airsdk/apm/blob/master/.github/CONTRIBUTING.md) to see how you can contribute to apm.
