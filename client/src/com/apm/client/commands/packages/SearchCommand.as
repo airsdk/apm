@@ -183,16 +183,28 @@ package com.apm.client.commands.packages
 						
 						if (success)
 						{
-							var summary:String = "found [" + packages.length + "] matching " + typeLabel + "package(s)";
+							var results:Vector.<PackageDefinition> = new Vector.<PackageDefinition>();
+							if (packages != null)
+							{
+								for each (var pkg:PackageDefinition in packages)
+								{
+									if (packageType == null || (pkg != null && pkg.type != null && pkg.type.toLowerCase() == packageType))
+									{
+										results.push( pkg );
+									}
+								}
+							}
+							
+							var summary:String = "found [" + results.length + "] matching " + typeLabel + "package(s)";
 							if (query.length > 0) summary += " for search '" + query + "'";
 							APM.io.writeLine( summary );
-							if (packages.length > 0)
+							if (results.length > 0)
 							{
-								for (var i:int = 0; i < packages.length; i++)
+								for (var i:int = 0; i < results.length; i++)
 								{
 									APM.io.writeLine(
-											ListOutput.marker(i == packages.length - 1) +
-											packages[ i ].toDescriptiveString()
+											ListOutput.marker(i == results.length - 1) +
+											results[ i ].toDescriptiveString()
 									);
 								}
 							}
