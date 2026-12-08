@@ -111,7 +111,10 @@ package com.apm.remote.repository
 		public function search( query:String, options:RepositoryQueryOptions = null, callback:Function = null ):void
 		{
 			var vars:URLVariables = new URLVariables();
-			vars[ "q" ] = query;
+			if (query != null && query.length > 0)
+			{
+				vars[ "q" ] = query;
+			}
 //			vars[ "t" ] = request;
 			
 			if (options != null) options.apply( vars );

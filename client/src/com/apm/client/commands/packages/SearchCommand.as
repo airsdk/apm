@@ -10,6 +10,7 @@ package com.apm.client.commands.packages
 	import com.apm.client.events.CommandEvent;
 	import com.apm.client.repositories.PackageResolver;
 	import com.apm.data.packages.PackageDefinition;
+	import com.apm.remote.repository.RepositoryQueryOptions;
 	
 	import flash.events.EventDispatcher;
 	
@@ -84,11 +85,23 @@ package com.apm.client.commands.packages
 		{
 			return description + "\n" +
 				   "\n" +
-				   "apm search <foo>         search for a package containing <foo> in the repository\n" +
+				   "apm search <foo>                 search for a package containing <foo> in the repository\n" +
+				   "apm search --type <type>         list packages of the specified type (ane, swc, src, template)\n" +
+				   "apm search <foo> --type <type>   search for a package of the specified type\n" +
 				   "\n" +
 				   "options: \n" +
-				   "  --include-prerelease   includes pre-release package versions in the search"
+				   "  --type <type>                  filter search results by package type (ane, swc, src, template)\n" +
+				   "  --include-prerelease           includes pre-release package versions in the search"
 			;
+		}
+		
+		
+		private static function isValidType( type:String ):Boolean
+		{
+			return type == PackageDefinition.TYPE_ANE
+					|| type == PackageDefinition.TYPE_SWC
+					|| type == PackageDefinition.TYPE_SRC
+					|| type == PackageDefinition.TYPE_TEMPLATE;
 		}
 		
 		
@@ -102,20 +115,77 @@ package com.apm.client.commands.packages
 				return;
 			}
 			
-			var query:String = _parameters.join( " " );
+			var packageType:String = null;
+			var queryParts:Array = [];
+			for (var p:int = 0; p < _parameters.length; p++)
+			{
+				var param:String = String( _parameters[ p ] );
+				if (param == "--type" || param == "-t")
+				{
+					if (p + 1 >= _parameters.length)
+					{
+						APM.io.writeError( NAME, "Missing value for " + param );
+						dispatchEvent( new CommandEvent( CommandEvent.PRINT_USAGE, NAME ) );
+						dispatchEvent( new CommandEvent( CommandEvent.COMPLETE, APM.CODE_ERROR ) );
+						return;
+					}
+					packageType = String( _parameters[ ++p ] ).toLowerCase();
+				}
+				else if (param.indexOf( "--type=" ) == 0)
+				{
+					packageType = param.substr( "--type=".length ).toLowerCase();
+				}
+				else if (param.indexOf( "-t=" ) == 0)
+				{
+					packageType = param.substr( "-t=".length ).toLowerCase();
+				}
+				else
+				{
+					queryParts.push( param );
+				}
+			}
 			
-			APM.io.showSpinner( "Searching packages for : " + query );
+			if (packageType != null && !isValidType( packageType ))
+			{
+				APM.io.writeError( NAME, "Invalid package type '" + packageType + "'. Must be one of: ane, swc, src, template" );
+				dispatchEvent( new CommandEvent( CommandEvent.COMPLETE, APM.CODE_ERROR ) );
+				return;
+			}
+			
+			var query:String = queryParts.join( " " );
+			if (query.length == 0 && packageType == null)
+			{
+				APM.io.writeLine( "no search params provided" );
+				dispatchEvent( new CommandEvent( CommandEvent.PRINT_USAGE, NAME ) );
+				dispatchEvent( new CommandEvent( CommandEvent.COMPLETE, APM.CODE_ERROR ) );
+				return;
+			}
+			
+			var options:RepositoryQueryOptions = PackageResolver.instance.getDefaultQueryOptions();
+			options = (options != null) ? options.clone() : new RepositoryQueryOptions();
+			if (packageType != null)
+			{
+				options.setType( packageType );
+			}
+			
+			var typeLabel:String = (packageType != null) ? packageType + " " : "";
+			var spinnerMsg:String = (query.length > 0)
+					? "Searching " + typeLabel + "packages for : " + query
+					: "Searching " + typeLabel + "packages";
+			APM.io.showSpinner( spinnerMsg );
 			
 			PackageResolver.instance.search(
 					query,
-					null,
+					options,
 					function ( success:Boolean, packages:Vector.<PackageDefinition> ):void
 					{
 						APM.io.stopSpinner( success, "Search complete" );
 						
 						if (success)
 						{
-							APM.io.writeLine( "found [" + packages.length + "] matching package(s) for search '" + query + "'" )
+							var summary:String = "found [" + packages.length + "] matching " + typeLabel + "package(s)";
+							if (query.length > 0) summary += " for search '" + query + "'";
+							APM.io.writeLine( summary );
 							if (packages.length > 0)
 							{
 								for (var i:int = 0; i < packages.length; i++)

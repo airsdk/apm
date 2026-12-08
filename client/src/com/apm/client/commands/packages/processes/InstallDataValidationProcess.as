@@ -12,6 +12,7 @@ package com.apm.client.commands.packages.processes
 	import com.apm.data.install.InstallPackageData;
 	import com.apm.data.install.InstallPackageDataGroup;
 	import com.apm.data.install.InstallRequest;
+	import com.apm.data.packages.PackageDefinition;
 	import com.apm.data.packages.PackageVersion;
 
 	public class InstallDataValidationProcess extends ProcessBase
@@ -49,6 +50,18 @@ package com.apm.client.commands.packages.processes
 			var validator:InstallDataValidator = new InstallDataValidator();
 			if (validator.verifyInstall( _installData )) // fails if a conflicting package was found
 			{
+				for each (var candidate:InstallPackageData in _installData.packagesToInstall)
+				{
+					if (candidate.packageVersion.packageDef.type == PackageDefinition.TYPE_TEMPLATE)
+					{
+						var templateErr:String = "Package '" + candidate.packageVersion.packageDef.identifier
+								+ "' is a template package and cannot be installed as a dependency. Use 'apm init create "
+								+ candidate.packageVersion.packageDef.identifier + "' instead.";
+						failure( templateErr );
+						return;
+					}
+				}
+
 				// dependencies could be resolved - proceed to installation
 				_queue.clear();
 				for each (var packageToRemove:InstallPackageData in _installData.packagesToRemove)

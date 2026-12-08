@@ -12,6 +12,7 @@ package com.apm.client.commands.packages.processes
 	import com.apm.data.packages.PackageDefinition;
 	import com.apm.data.packages.PackageDependency;
 	import com.apm.data.packages.PackageVersion;
+	import com.apm.remote.repository.RepositoryQueryOptions;
 
 	public class ViewPackageProcess extends ProcessBase
 	{
@@ -48,11 +49,14 @@ package com.apm.client.commands.packages.processes
 			if (_packageVersion != null)
 			{
 				APM.io.showSpinner( "Finding package : " + _packageIdentifier + "@" + _packageVersion.toString() );
+				var options:RepositoryQueryOptions = PackageResolver.instance.getDefaultQueryOptions();
+				options = (options != null) ? options.clone() : new RepositoryQueryOptions();
+				options.setIncludeTemplates( true );
 				PackageResolver.instance.getPackageVersion(
 						_packageIdentifier,
 						_packageVersion,
 						null,
-						null,
+						options,
 						packageResultHandler );
 			}
 			else

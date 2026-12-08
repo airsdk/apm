@@ -95,22 +95,28 @@ package com.apm.client.commands.packages.processes
 				case PackageDefinition.TYPE_SRC:
 					addFileToZip( zip, srcDir );
 					break;
+				case PackageDefinition.TYPE_TEMPLATE:
+					addTemplateContentsToZip( zip, _packageDir );
+					break;
 			}
 			
-			// Platform specific asset files (assets that need to be packaged with an app)
-			var assetsDir:File = _packageDir.resolvePath( PackageFileUtils.AIRPACKAGE_ASSETS );
-			if (assetsDir.exists)
+			if (packDefFile.packageDef.type != PackageDefinition.TYPE_TEMPLATE)
 			{
-				FileUtils.removeEmptyDirectories( assetsDir );
-				addFileToZip( zip, assetsDir );
-			}
-			
-			// Platform specific configuration files (AndroidManifest.xml, InfoAdditions.xml etc)
-			var platformsDir:File = _packageDir.resolvePath( PackageFileUtils.AIRPACKAGE_PLATFORMS );
-			if (platformsDir.exists)
-			{
-				FileUtils.removeEmptyDirectories( platformsDir );
-				addFileToZip( zip, platformsDir );
+				// Platform specific asset files (assets that need to be packaged with an app)
+				var assetsDir:File = _packageDir.resolvePath( PackageFileUtils.AIRPACKAGE_ASSETS );
+				if (assetsDir.exists)
+				{
+					FileUtils.removeEmptyDirectories( assetsDir );
+					addFileToZip( zip, assetsDir );
+				}
+				
+				// Platform specific configuration files (AndroidManifest.xml, InfoAdditions.xml etc)
+				var platformsDir:File = _packageDir.resolvePath( PackageFileUtils.AIRPACKAGE_PLATFORMS );
+				if (platformsDir.exists)
+				{
+					FileUtils.removeEmptyDirectories( platformsDir );
+					addFileToZip( zip, platformsDir );
+				}
 			}
 
 			
@@ -129,8 +135,48 @@ package com.apm.client.commands.packages.processes
 		}
 		
 		
+		private function addTemplateContentsToZip( zip:Zip, rootDir:File ):void
+		{
+			for each (var entry:File in rootDir.getDirectoryListing())
+			{
+				var name:String = entry.name;
+				if (name == PackageDefinitionFile.DEFAULT_FILENAME
+						|| name == "README.md"
+						|| name == "CHANGELOG.md"
+						|| name == "LICENSE.md"
+						|| isIgnoredTemplateEntry( entry ))
+				{
+					continue;
+				}
+				addFileToZip( zip, entry );
+			}
+		}
+
+
+		private function isIgnoredTemplateEntry( f:File ):Boolean
+		{
+			var name:String = f.name;
+			if (name == ".DS_Store"
+					|| name == ".git"
+					|| name == ".idea"
+					|| name == ".vscode"
+					|| name == "apm_packages"
+					|| name == "project.apm"
+					|| name == "project-lock.apm")
+			{
+				return true;
+			}
+			if (!f.isDirectory && PackageFileUtils.isAirPackagePath( name ))
+			{
+				return true;
+			}
+			return false;
+		}
+
+
 		private function addFileToZip( zip:Zip, f:File, path:String = "" ):void
 		{
+			if (f.name == ".DS_Store") return;
 			APM.io.updateSpinner();
 			if (f.isDirectory)
 			{

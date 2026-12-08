@@ -66,11 +66,11 @@ package com.apm.client.commands.packages.processes
 			
 			f.packageDef.name = APM.io.question( "Package Name", "My Package" );
 			f.packageDef.identifier = APM.io.question( "Package Identifier", "com.my.package" );
-			f.packageDef.type = APM.io.question( "Type [swc/ane/src]", "ane" );
+			f.packageDef.type = APM.io.question( "Type [swc/ane/src/template]", "ane" );
 			
-			if (f.packageDef.type != PackageDefinition.TYPE_ANE && f.packageDef.type != PackageDefinition.TYPE_SWC && f.packageDef.type != PackageDefinition.TYPE_SRC)
+			if (f.packageDef.type != PackageDefinition.TYPE_ANE && f.packageDef.type != PackageDefinition.TYPE_SWC && f.packageDef.type != PackageDefinition.TYPE_SRC && f.packageDef.type != PackageDefinition.TYPE_TEMPLATE)
 			{
-				APM.io.writeError( "INVALID TYPE", "Type must be one of 'ane', 'swc' or 'src'" );
+				APM.io.writeError( "INVALID TYPE", "Type must be one of 'ane', 'swc', 'src' or 'template'" );
 				return failure();
 			}
 			
