@@ -76,6 +76,12 @@ package com.apm.client.repositories
 		}
 		
 		
+		public function getDefaultQueryOptions():RepositoryQueryOptions
+		{
+			return _repositoryQueryOptions;
+		}
+		
+		
 		public function search( query:String, options:RepositoryQueryOptions = null, callback:Function = null ):void
 		{
 			if (options == null) options = _repositoryQueryOptions;

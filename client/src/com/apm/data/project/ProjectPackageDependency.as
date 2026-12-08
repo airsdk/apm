@@ -34,15 +34,16 @@ package com.apm.data.project
 
 		override public function toObject( forceObjectOutput:Boolean = false ):Object
 		{
+			var versionStr:String = (version != null) ? version.toString() : "latest";
 			if (_singleLineOutput && !forceObjectOutput)
 			{
-				return identifier + ":" + version.toString();
+				return identifier + ":" + versionStr;
 			}
 			else
 			{
 				var o:Object = {
 					id     : identifier,
-					version: version.toString()
+					version: versionStr
 				};
 				if (source != null) o.source = source;
 				if (delayLoad != "none") o.delayLoad = delayLoad;

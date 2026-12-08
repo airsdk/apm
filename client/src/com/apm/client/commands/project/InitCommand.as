@@ -92,7 +92,7 @@ package com.apm.client.commands.project
 				   "\n" +
 				   "apm init                             initialise a new apm project file for your application\n" +
 				   "apm init <path/app-descriptor.xml>   initialise a new apm project file from an existing application descriptor\n" +
-				   "apm init create <package>            initialise a project from a repository package template\n"
+				   "apm init create <package>            initialise a project from a template package\n"
 		}
 		
 		

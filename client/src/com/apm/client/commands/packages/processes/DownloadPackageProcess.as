@@ -50,16 +50,19 @@ package com.apm.client.commands.packages.processes
 		//  FUNCTIONALITY
 		//
 
-		public function DownloadPackageProcess( packageVersion:PackageVersion )
+		public function DownloadPackageProcess( packageVersion:PackageVersion, createPackageDirectory:Boolean = true )
 		{
 			super();
 			_package = packageVersion;
 
-			var packagesDir:File = new File( APM.config.packagesDirectory );
-			if (!packagesDir.exists) packagesDir.createDirectory();
+			if (createPackageDirectory)
+			{
+				var packagesDir:File = new File( APM.config.packagesDirectory );
+				if (!packagesDir.exists) packagesDir.createDirectory();
 
-			var packageDir:File = PackageFileUtils.directoryForPackage( APM.config.packagesDirectory, packageVersion.packageDef.identifier );
-			if (!packageDir.exists) packageDir.createDirectory();
+				var packageDir:File = PackageFileUtils.directoryForPackage( APM.config.packagesDirectory, packageVersion.packageDef.identifier );
+				if (!packageDir.exists) packageDir.createDirectory();
+			}
 
 			_cache = new PackageCache( APM.config.airSdkCacheDirectory );
 

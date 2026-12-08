@@ -61,11 +61,8 @@ package com.apm.data.packages
 
 		public var changelog:String = "";
 
-	/**
-	 * Optional lifecycle scripts defined by the package author.
-	 * Only present when the package.json contains a "scripts" object.
-	 */
-	public var scripts:PackageScripts = null;
+
+		////////////////////////////////////////////////////////
 		//  FUNCTIONALITY
 		//
 
@@ -159,8 +156,6 @@ package com.apm.data.packages
 
 			if (data.hasOwnProperty( "purchaseUrl" )) _packageDef.purchaseUrl = data["purchaseUrl"];
 			if (data.hasOwnProperty( "license" )) _packageDef.license = new PackageLicense().fromObject( data["license"] );
-
-			if (data.hasOwnProperty( "scripts" )) scripts = PackageScripts.fromObject( data["scripts"] );
 
 		}
 

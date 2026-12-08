@@ -115,9 +115,9 @@ package com.apm.client.commands.packages.processes
 				{
 					return fail( PackageDefinitionFile.DEFAULT_FILENAME, "You must provide a package name" );
 				}
-				if (f.packageDef.type != PackageDefinition.TYPE_ANE && f.packageDef.type != PackageDefinition.TYPE_SWC && f.packageDef.type != PackageDefinition.TYPE_SRC)
+				if (f.packageDef.type != PackageDefinition.TYPE_ANE && f.packageDef.type != PackageDefinition.TYPE_SWC && f.packageDef.type != PackageDefinition.TYPE_SRC && f.packageDef.type != PackageDefinition.TYPE_TEMPLATE)
 				{
-					return fail( PackageDefinitionFile.DEFAULT_FILENAME, "type must be one of 'ane', 'swc' or 'src'" );
+					return fail( PackageDefinitionFile.DEFAULT_FILENAME, "type must be one of 'ane', 'swc', 'src' or 'template'" );
 				}
 				if (f.version.version == null)
 				{
@@ -155,6 +155,13 @@ package com.apm.client.commands.packages.processes
 					case PackageDefinition.TYPE_SRC:
 						var srcDir:File = _packageDir.resolvePath( PackageFileUtils.AIRPACKAGE_SRC_DIR );
 						if (!srcDir.exists || FileUtils.countFilesByType( srcDir, "as" ) == 0)
+						{
+							return fail( "CONTENT", "No 'as' files found in the '" + PackageFileUtils.AIRPACKAGE_SRC_DIR + "' directory" );
+						}
+						break;
+					case PackageDefinition.TYPE_TEMPLATE:
+						var templateSrcDir:File = _packageDir.resolvePath( PackageFileUtils.AIRPACKAGE_SRC_DIR );
+						if (!templateSrcDir.exists || FileUtils.countFilesByType( templateSrcDir, "as" ) == 0)
 						{
 							return fail( "CONTENT", "No 'as' files found in the '" + PackageFileUtils.AIRPACKAGE_SRC_DIR + "' directory" );
 						}
