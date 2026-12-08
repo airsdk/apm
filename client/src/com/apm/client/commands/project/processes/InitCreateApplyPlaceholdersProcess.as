@@ -7,6 +7,7 @@ package com.apm.client.commands.project.processes
 	import com.apm.client.logging.Log;
 	import com.apm.client.processes.ProcessBase;
 	import com.apm.data.project.CreateProjectData;
+	import com.apm.data.project.ProjectDefinition;
 	import com.apm.utils.FileUtils;
 
 	import flash.filesystem.File;
@@ -40,6 +41,7 @@ package com.apm.client.commands.project.processes
 		//
 
 		private var _data:CreateProjectData;
+		private var _stagedProjectFilePath:String;
 
 
 		////////////////////////////////////////////////////////
@@ -73,6 +75,7 @@ package com.apm.client.commands.project.processes
 			try
 			{
 				Log.d( TAG, "start(): applying placeholders in " + _data.templateRootDir.nativePath );
+				_stagedProjectFilePath = _data.templateRootDir.resolvePath( ProjectDefinition.DEFAULT_FILENAME ).nativePath;
 				processDirectory( _data.templateRootDir );
 				complete();
 			}
@@ -119,7 +122,11 @@ package com.apm.client.commands.project.processes
 				}
 				else
 				{
-					if (!isBinaryFile( entry ))
+					if (entry.nativePath == _stagedProjectFilePath)
+					{
+						applyPlaceholdersToProjectFile( entry );
+					}
+					else if (!isBinaryFile( entry ))
 					{
 						var originalContent:String = FileUtils.readFileContentAsString( entry );
 						var updatedContent:String = replacePlaceholders( originalContent );
@@ -142,6 +149,51 @@ package com.apm.client.commands.project.processes
 					}
 				}
 			}
+		}
+
+
+		private function applyPlaceholdersToProjectFile( projectFile:File ):void
+		{
+			var originalContent:String = FileUtils.readFileContentAsString( projectFile );
+			var parsed:Object = JSON.parse( originalContent );
+			var substituted:Object = substituteJsonValue( parsed );
+			var project:ProjectDefinition = new ProjectDefinition();
+			project.parse( JSON.stringify( substituted ) );
+			var updatedContent:String = project.stringify();
+			if (updatedContent != originalContent)
+			{
+				project.save( projectFile );
+			}
+		}
+
+
+		private function substituteJsonValue( value:* ):*
+		{
+			if (value is String)
+			{
+				return replacePlaceholders( String( value ) );
+			}
+			if (value is Array)
+			{
+				var arr:Array = value as Array;
+				var updatedArr:Array = [];
+				for (var i:int = 0; i < arr.length; i++)
+				{
+					updatedArr.push( substituteJsonValue( arr[ i ] ) );
+				}
+				return updatedArr;
+			}
+			if (value != null && typeof( value ) == "object")
+			{
+				var updatedObj:Object = {};
+				for (var key:String in value)
+				{
+					var updatedKey:String = replacePlaceholders( key );
+					updatedObj[ updatedKey ] = substituteJsonValue( value[ key ] );
+				}
+				return updatedObj;
+			}
+			return value;
 		}
 
 
