@@ -14,8 +14,10 @@ package com.apm.client.commands.project.processes
 	import com.apm.data.install.InstallPackageData;
 	import com.apm.data.install.InstallRequest;
 	import com.apm.data.packages.PackageDependency;
+	import com.apm.data.packages.PackageIdentifier;
 	import com.apm.data.project.CreateProjectData;
 	import com.apm.data.project.ProjectLock;
+	import com.apm.data.project.ProjectPackageDependency;
 
 
 	/**
@@ -79,6 +81,8 @@ package com.apm.client.commands.project.processes
 				}
 			}
 
+			var savedDependencyMetadata:Array = snapshotDependencyMetadata();
+
 			var queryQueue:ProcessQueue = new ProcessQueue();
 			for each (var dep:PackageDependency in _data.dependencies)
 			{
@@ -113,6 +117,7 @@ package com.apm.client.commands.project.processes
 						installQueue.start(
 								function ():void
 								{
+									restoreDependencyMetadata( savedDependencyMetadata );
 									complete();
 								},
 								function ( error:String ):void
@@ -126,6 +131,70 @@ package com.apm.client.commands.project.processes
 						failure( error );
 					}
 			);
+		}
+
+
+		////////////////////////////////////////////////////////
+		//  INTERNALS
+		//
+
+		private function snapshotDependencyMetadata():Array
+		{
+			var saved:Array = [];
+			if (APM.config.projectDefinition != null)
+			{
+				for each (var projDep:ProjectPackageDependency in APM.config.projectDefinition.dependencies)
+				{
+					if (projDep != null && projDep.delayLoad != null && projDep.delayLoad != "none")
+					{
+						saved.push( { identifier: projDep.identifier, delayLoad: projDep.delayLoad } );
+					}
+				}
+			}
+			for each (var dep:PackageDependency in _data.dependencies)
+			{
+				var templateDep:ProjectPackageDependency = dep as ProjectPackageDependency;
+				if (templateDep != null && templateDep.delayLoad != null && templateDep.delayLoad != "none")
+				{
+					var alreadySaved:Boolean = false;
+					for each (var entry:Object in saved)
+					{
+						if (PackageIdentifier.isEquivalent( entry.identifier, templateDep.identifier ))
+						{
+							alreadySaved = true;
+							break;
+						}
+					}
+					if (!alreadySaved)
+					{
+						saved.push( { identifier: templateDep.identifier, delayLoad: templateDep.delayLoad } );
+					}
+				}
+			}
+			return saved;
+		}
+
+
+		private function restoreDependencyMetadata( saved:Array ):void
+		{
+			if (saved == null || saved.length == 0 || APM.config.projectDefinition == null)
+			{
+				return;
+			}
+			var changed:Boolean = false;
+			for each (var entry:Object in saved)
+			{
+				var dep:ProjectPackageDependency = APM.config.projectDefinition.getPackageDependency( entry.identifier );
+				if (dep != null && dep.delayLoad != entry.delayLoad)
+				{
+					dep.delayLoad = entry.delayLoad;
+					changed = true;
+				}
+			}
+			if (changed)
+			{
+				APM.config.projectDefinition.save();
+			}
 		}
 
 	}
