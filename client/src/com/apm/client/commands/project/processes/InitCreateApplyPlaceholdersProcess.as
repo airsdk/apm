@@ -144,8 +144,16 @@ package com.apm.client.commands.project.processes
 						{
 							throw new Error( "Placeholder replacement produced an empty filename for '" + entry.name + "'" );
 						}
-						if (!targetFile.parent.exists) targetFile.parent.createDirectory();
-						entry.moveTo( targetFile, true );
+						if (targetFile.nativePath != entry.nativePath)
+						{
+							if (targetFile.exists)
+							{
+								throw new Error( "Placeholder expansion caused a file collision: '"
+										+ relativeToRoot( targetFile ) + "' already exists" );
+							}
+							if (!targetFile.parent.exists) targetFile.parent.createDirectory();
+							entry.moveTo( targetFile, false );
+						}
 					}
 				}
 			}
@@ -252,6 +260,12 @@ package com.apm.client.commands.project.processes
 				return;
 			}
 
+			if (!targetDir.isDirectory)
+			{
+				throw new Error( "Placeholder expansion caused a path collision: '"
+						+ relativeToRoot( targetDir ) + "' already exists as a file" );
+			}
+
 			// Target directory already exists (e.g. overlapping package paths): merge contents
 			for each (var child:File in sourceDir.getDirectoryListing())
 			{
@@ -262,10 +276,22 @@ package com.apm.client.commands.project.processes
 				}
 				else
 				{
-					child.moveTo( destChild, true );
+					if (destChild.exists)
+					{
+						throw new Error( "Placeholder expansion caused a file collision: '"
+								+ relativeToRoot( destChild ) + "' already exists" );
+					}
+					child.moveTo( destChild, false );
 				}
 			}
 			sourceDir.deleteDirectory( true );
+		}
+
+
+		private function relativeToRoot( path:File ):String
+		{
+			var rel:String = _data.templateRootDir.getRelativePath( path, true );
+			return (rel != null && rel.length > 0) ? rel : path.name;
 		}
 
 
