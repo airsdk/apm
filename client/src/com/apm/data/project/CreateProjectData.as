@@ -27,8 +27,8 @@ package com.apm.data.project
 		public static const SOURCE_GITHUB:String = "github";
 
 		private static const GITHUB_PREFIX:String = "github:";
-		private static const GITHUB_URL_PATTERN:RegExp = /^https?:\/\/github\.com\/([^\/\s#]+)\/([^\/\s#]+?)(?:\.git)?(?:\/(?:tree\/([^#\s]+?)|releases\/tag\/([^#\s]+?)|releases\/(latest)))?(?:#([^\s]+))?\/?$/;
-		private static const GITHUB_SHORT_PATTERN:RegExp = /^github:([^\/\s#]+)\/([^\/\s#]+?)(?:\.git)?(?:#([^\s]+))?\/?$/;
+		private static const GITHUB_URL_PATTERN:RegExp = /^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/(?:tree\/([^#\s]+?)|releases\/tag\/([^#\s]+?)|releases\/(latest)))?(?:#([^\s]+))?\/?$/;
+		private static const GITHUB_SHORT_PATTERN:RegExp = /^github:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:#([^\s]+))?\/?$/;
 
 
 		////////////////////////////////////////////////////////
@@ -150,6 +150,11 @@ package com.apm.data.project
 				ref = match[ 6 ] || match[ 4 ] || match[ 3 ] || match[ 5 ] || null;
 			}
 
+			if (!isValidGitHubSegment( owner ) || !isValidGitHubSegment( repo ))
+			{
+				return null;
+			}
+
 			if (explicitRef != null && explicitRef.length > 0)
 			{
 				ref = explicitRef;
@@ -170,6 +175,15 @@ package com.apm.data.project
 				".DS_Store"
 			];
 			return data;
+		}
+
+
+		private static function isValidGitHubSegment( segment:String ):Boolean
+		{
+			return segment != null
+					&& segment.length > 0
+					&& segment != "."
+					&& segment != "..";
 		}
 
 
