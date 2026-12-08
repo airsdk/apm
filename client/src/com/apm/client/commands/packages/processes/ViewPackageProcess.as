@@ -46,12 +46,14 @@ package com.apm.client.commands.packages.processes
 		override public function start( completeCallback:Function = null, failureCallback:Function = null ):void
 		{
 			super.start( completeCallback, failureCallback );
+
+			var options:RepositoryQueryOptions = PackageResolver.instance.getDefaultQueryOptions();
+			options = (options != null) ? options.clone() : new RepositoryQueryOptions();
+			options.setIncludeTemplates( true );
+			
 			if (_packageVersion != null)
 			{
 				APM.io.showSpinner( "Finding package : " + _packageIdentifier + "@" + _packageVersion.toString() );
-				var options:RepositoryQueryOptions = PackageResolver.instance.getDefaultQueryOptions();
-				options = (options != null) ? options.clone() : new RepositoryQueryOptions();
-				options.setIncludeTemplates( true );
 				PackageResolver.instance.getPackageVersion(
 						_packageIdentifier,
 						_packageVersion,
@@ -64,7 +66,7 @@ package com.apm.client.commands.packages.processes
 				APM.io.showSpinner( "Finding package : " + _packageIdentifier );
 				PackageResolver.instance.getPackage(
 						_packageIdentifier,
-						null,
+						options,
 						packageResultHandler
 				);
 			}
