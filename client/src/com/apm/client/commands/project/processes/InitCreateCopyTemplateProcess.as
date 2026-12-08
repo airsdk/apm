@@ -11,6 +11,9 @@ package com.apm.client.commands.project.processes
 	import com.apm.data.project.ProjectDefinition;
 
 	import flash.filesystem.File;
+	import flash.filesystem.FileMode;
+	import flash.filesystem.FileStream;
+	import flash.utils.ByteArray;
 
 
 	/**
@@ -66,27 +69,53 @@ package com.apm.client.commands.project.processes
 				return;
 			}
 
+			var stagedProjectFile:File = _data.templateRootDir.resolvePath( ProjectDefinition.DEFAULT_FILENAME );
+			var deferProjectOverwrite:Boolean = _data.overwriteProjectFile
+					&& workingProjectFile.exists
+					&& !workingProjectFile.isDirectory
+					&& stagedProjectFile.exists
+					&& !stagedProjectFile.isDirectory;
+
+			var originalProjectBytes:ByteArray = null;
+			var overwroteProjectFile:Boolean = false;
 			var copiedFiles:Array = [];
 			var createdDirectories:Array = [];
 			try
 			{
-				copyDirectoryContents( _data.templateRootDir, workingDir, workingProjectFile, copiedFiles, createdDirectories );
+				if (deferProjectOverwrite)
+				{
+					originalProjectBytes = readFileBytes( workingProjectFile );
+				}
+
+				copyDirectoryContents(
+						_data.templateRootDir,
+						workingDir,
+						deferProjectOverwrite ? stagedProjectFile : null,
+						copiedFiles,
+						createdDirectories
+				);
+
+				if (deferProjectOverwrite)
+				{
+					stagedProjectFile.copyTo( workingProjectFile, true );
+					overwroteProjectFile = true;
+				}
+
+				if (workingProjectFile.exists)
+				{
+					APM.config.projectDefinition = new ProjectDefinition().load( workingProjectFile );
+				}
 			}
 			catch (e:Error)
 			{
 				Log.e( TAG, e );
-				rollbackCommit( copiedFiles, createdDirectories );
+				rollbackCommit( copiedFiles, createdDirectories, workingProjectFile, originalProjectBytes, overwroteProjectFile );
 				_data.cleanup();
 				failure( "Failed to copy template files: " + e.message );
 				return;
 			}
 
 			_data.cleanup();
-
-			if (workingProjectFile.exists)
-			{
-				APM.config.projectDefinition = new ProjectDefinition().load( workingProjectFile );
-			}
 
 			APM.io.writeResult( true, "Extracted template files from " + _data.sourceDescription );
 			complete();
@@ -127,12 +156,16 @@ package com.apm.client.commands.project.processes
 		private function copyDirectoryContents(
 				sourceDir:File,
 				destinationDir:File,
-				workingProjectFile:File,
+				deferredSourceFile:File,
 				copiedFiles:Array,
 				createdDirectories:Array ):void
 		{
 			for each (var source:File in sourceDir.getDirectoryListing())
 			{
+				if (deferredSourceFile != null && source.nativePath == deferredSourceFile.nativePath)
+				{
+					continue;
+				}
 				var destination:File = destinationDir.resolvePath( source.name );
 				if (source.isDirectory)
 				{
@@ -141,24 +174,23 @@ package com.apm.client.commands.project.processes
 						destination.createDirectory();
 						createdDirectories.push( destination );
 					}
-					copyDirectoryContents( source, destination, workingProjectFile, copiedFiles, createdDirectories );
+					copyDirectoryContents( source, destination, deferredSourceFile, copiedFiles, createdDirectories );
 				}
 				else
 				{
-					var allowOverwrite:Boolean = _data.overwriteProjectFile
-							&& destination.nativePath == workingProjectFile.nativePath;
-					var existedBefore:Boolean = destination.exists;
-					source.copyTo( destination, allowOverwrite );
-					if (!existedBefore)
-					{
-						copiedFiles.push( destination );
-					}
+					source.copyTo( destination, false );
+					copiedFiles.push( destination );
 				}
 			}
 		}
 
 
-		private function rollbackCommit( copiedFiles:Array, createdDirectories:Array ):void
+		private function rollbackCommit(
+				copiedFiles:Array,
+				createdDirectories:Array,
+				workingProjectFile:File,
+				originalProjectBytes:ByteArray,
+				overwroteProjectFile:Boolean ):void
 		{
 			for (var i:int = copiedFiles.length - 1; i >= 0; --i)
 			{
@@ -183,6 +215,49 @@ package com.apm.client.commands.project.processes
 				{
 					Log.e( TAG, directoryError );
 				}
+			}
+			if (overwroteProjectFile && originalProjectBytes != null && workingProjectFile != null)
+			{
+				try
+				{
+					writeFileBytes( workingProjectFile, originalProjectBytes );
+				}
+				catch (restoreError:Error)
+				{
+					Log.e( TAG, restoreError );
+				}
+			}
+		}
+
+
+		private static function readFileBytes( file:File ):ByteArray
+		{
+			var bytes:ByteArray = new ByteArray();
+			var fs:FileStream = new FileStream();
+			try
+			{
+				fs.open( file, FileMode.READ );
+				fs.readBytes( bytes );
+			}
+			finally
+			{
+				fs.close();
+			}
+			return bytes;
+		}
+
+
+		private static function writeFileBytes( file:File, bytes:ByteArray ):void
+		{
+			var fs:FileStream = new FileStream();
+			try
+			{
+				fs.open( file, FileMode.WRITE );
+				fs.writeBytes( bytes );
+			}
+			finally
+			{
+				fs.close();
 			}
 		}
 
