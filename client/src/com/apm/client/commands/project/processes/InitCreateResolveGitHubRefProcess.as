@@ -10,6 +10,7 @@ package com.apm.client.commands.project.processes
 	import com.apm.client.processes.ProcessBase;
 	import com.apm.data.project.CreateProjectData;
 
+	import flash.events.ErrorEvent;
 	import flash.events.Event;
 	import flash.events.HTTPStatusEvent;
 	import flash.events.IOErrorEvent;
@@ -136,27 +137,39 @@ package com.apm.client.commands.project.processes
 			}
 			catch (e:Error)
 			{
-				Log.d( TAG, "Failed to parse latest release response: " + e.message );
+				Log.e( TAG, e );
 			}
 
-			fallbackToDefaultBranch();
+			APM.io.stopSpinner( false, "Invalid release response" );
+			failure( "Failed to parse latest release metadata for GitHub repository '" + _data.sourceDescription + "'" );
 		}
 
 
 		private function loader_errorHandler( event:Event ):void
 		{
 			cleanupLoader();
-			if (_httpStatus == 401 || _httpStatus == 403)
+			if (_httpStatus == 404)
 			{
-				var authErr:String = "[" + _httpStatus + "] Access denied for GitHub repository '" + _data.sourceDescription
+				Log.d( TAG, "No published latest release (HTTP 404); falling back to default branch" );
+				fallbackToDefaultBranch();
+				return;
+			}
+
+			if (_httpStatus == 401 || _httpStatus == 403 || _httpStatus == 429)
+			{
+				var authErr:String = "[" + _httpStatus + "] Access denied or rate limited for GitHub repository '" + _data.sourceDescription
 						+ "'. Check your github access token or API rate limit.";
 				APM.io.stopSpinner( false, "Access denied" );
 				failure( authErr );
 				return;
 			}
 
-			Log.d( TAG, "No latest release resolved (HTTP " + _httpStatus + "); falling back to default branch" );
-			fallbackToDefaultBranch();
+			var detail:String = (event is ErrorEvent) ? ErrorEvent( event ).text : "";
+			var statusPrefix:String = (_httpStatus > 0) ? "[" + _httpStatus + "] " : "";
+			var errMsg:String = statusPrefix + "Failed to check latest release for GitHub repository '" + _data.sourceDescription + "'"
+					+ ((detail.length > 0) ? ": " + detail : "");
+			APM.io.stopSpinner( false, "Failed to resolve release" );
+			failure( errMsg );
 		}
 
 
