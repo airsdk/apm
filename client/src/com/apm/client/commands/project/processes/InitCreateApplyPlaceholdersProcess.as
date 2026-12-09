@@ -106,18 +106,21 @@ package com.apm.client.commands.project.processes
 		private function processDirectory( dir:File ):void
 		{
 			var entries:Array = dir.getDirectoryListing();
+			var pendingFileMoves:Array = [];
+			var pendingDirMoves:Array = [];
+
+			// Pass 1: process all file contents and recurse into subdirectories before any moves/merges
+			// so entries moved into an existing sibling directory are never traversed a second time.
 			for each (var entry:File in entries)
 			{
 				if (entry.isDirectory)
 				{
-					// Process children bottom-up before renaming/moving this directory
 					processDirectory( entry );
 
 					var newDirName:String = replacePlaceholders( entry.name );
 					if (newDirName != entry.name)
 					{
-						var targetDir:File = resolveTargetPath( dir, newDirName );
-						moveDirectoryContentsAndRemove( entry, targetDir );
+						pendingDirMoves.push( { entry: entry, targetName: newDirName } );
 					}
 				}
 				else
@@ -139,23 +142,37 @@ package com.apm.client.commands.project.processes
 					var newFileName:String = replacePlaceholders( entry.name );
 					if (newFileName != entry.name)
 					{
-						var targetFile:File = resolveTargetPath( dir, newFileName );
-						if (targetFile.nativePath == dir.nativePath)
-						{
-							throw new Error( "Placeholder replacement produced an empty filename for '" + entry.name + "'" );
-						}
-						if (targetFile.nativePath != entry.nativePath)
-						{
-							if (targetFile.exists)
-							{
-								throw new Error( "Placeholder expansion caused a file collision: '"
-										+ relativeToRoot( targetFile ) + "' already exists" );
-							}
-							if (!targetFile.parent.exists) targetFile.parent.createDirectory();
-							entry.moveTo( targetFile, false );
-						}
+						pendingFileMoves.push( { entry: entry, targetName: newFileName } );
 					}
 				}
+			}
+
+			// Pass 2: apply deferred file renames and directory moves/merges
+			for each (var fileMove:Object in pendingFileMoves)
+			{
+				var sourceFile:File = fileMove.entry as File;
+				var targetFile:File = resolveTargetPath( dir, String( fileMove.targetName ) );
+				if (targetFile.nativePath == dir.nativePath)
+				{
+					throw new Error( "Placeholder replacement produced an empty filename for '" + sourceFile.name + "'" );
+				}
+				if (targetFile.nativePath != sourceFile.nativePath)
+				{
+					if (targetFile.exists)
+					{
+						throw new Error( "Placeholder expansion caused a file collision: '"
+								+ relativeToRoot( targetFile ) + "' already exists" );
+					}
+					if (!targetFile.parent.exists) targetFile.parent.createDirectory();
+					sourceFile.moveTo( targetFile, false );
+				}
+			}
+
+			for each (var dirMove:Object in pendingDirMoves)
+			{
+				var sourceDir:File = dirMove.entry as File;
+				var targetDir:File = resolveTargetPath( dir, String( dirMove.targetName ) );
+				moveDirectoryContentsAndRemove( sourceDir, targetDir );
 			}
 		}
 
