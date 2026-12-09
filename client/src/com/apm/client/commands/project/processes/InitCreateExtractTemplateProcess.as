@@ -123,10 +123,7 @@ package com.apm.client.commands.project.processes
 							}
 						}
 
-						var stagedProjectFile:File = rootDir.resolvePath( ProjectDefinition.DEFAULT_FILENAME );
-						_data.templateProvidedProjectFile = stagedProjectFile.exists && !stagedProjectFile.isDirectory;
-
-						if (_data.sourceType == CreateProjectData.SOURCE_GITHUB && !_data.templateProvidedProjectFile)
+						if (_data.sourceType == CreateProjectData.SOURCE_GITHUB)
 						{
 							var validationError:String = inspectGitHubTemplatePackageDefinition( rootDir );
 							if (validationError != null)
@@ -136,6 +133,9 @@ package com.apm.client.commands.project.processes
 								return;
 							}
 						}
+
+						var stagedProjectFile:File = rootDir.resolvePath( ProjectDefinition.DEFAULT_FILENAME );
+						_data.templateProvidedProjectFile = stagedProjectFile.exists && !stagedProjectFile.isDirectory;
 
 						_data.templateRootDir = rootDir;
 
@@ -437,9 +437,11 @@ package com.apm.client.commands.project.processes
 					_data.dependencies.push( dep );
 				}
 
-				// Strip APM package metadata and any committed .airpackage archives from the repo root
+				// Strip APM package metadata, any template project.apm (package.json is authoritative),
+				// and any committed .airpackage archives from the repo root
 				var metadataFiles:Array = [
 					PackageDefinitionFile.DEFAULT_FILENAME,
+					ProjectDefinition.DEFAULT_FILENAME,
 					"CHANGELOG.md",
 					"LICENSE.md"
 				];
