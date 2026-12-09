@@ -145,29 +145,33 @@ package com.apm.client.commands.project.processes
 			var data:ByteArray = _loader.data as ByteArray;
 			cleanupLoader();
 
+			var saveError:Error = null;
+			var fileStream:FileStream = new FileStream();
 			try
 			{
-				var fileStream:FileStream = new FileStream();
-				try
-				{
-					fileStream.open( _downloadedFile, FileMode.WRITE );
-					fileStream.writeBytes( data, 0, data.length );
-				}
-				finally
-				{
-					fileStream.close();
-				}
-
-				_data.archiveFile = _downloadedFile;
-				APM.io.completeProgressBar( true, "downloaded" );
-				complete();
+				fileStream.open( _downloadedFile, FileMode.WRITE );
+				fileStream.writeBytes( data, 0, data.length );
 			}
 			catch (e:Error)
 			{
-				Log.e( TAG, e );
-				APM.io.completeProgressBar( false, e.message );
-				failure( "Failed to save downloaded GitHub archive: " + e.message );
+				saveError = e;
 			}
+			finally
+			{
+				fileStream.close();
+			}
+
+			if (saveError != null)
+			{
+				Log.e( TAG, saveError );
+				APM.io.completeProgressBar( false, saveError.message );
+				failure( "Failed to save downloaded GitHub archive: " + saveError.message );
+				return;
+			}
+
+			_data.archiveFile = _downloadedFile;
+			APM.io.completeProgressBar( true, "downloaded" );
+			complete();
 		}
 
 
