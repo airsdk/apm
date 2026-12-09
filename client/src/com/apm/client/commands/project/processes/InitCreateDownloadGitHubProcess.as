@@ -148,9 +148,15 @@ package com.apm.client.commands.project.processes
 			try
 			{
 				var fileStream:FileStream = new FileStream();
-				fileStream.open( _downloadedFile, FileMode.WRITE );
-				fileStream.writeBytes( data, 0, data.length );
-				fileStream.close();
+				try
+				{
+					fileStream.open( _downloadedFile, FileMode.WRITE );
+					fileStream.writeBytes( data, 0, data.length );
+				}
+				finally
+				{
+					fileStream.close();
+				}
 
 				_data.archiveFile = _downloadedFile;
 				APM.io.completeProgressBar( true, "downloaded" );
@@ -184,7 +190,8 @@ package com.apm.client.commands.project.processes
 					break;
 				case 401:
 				case 403:
-					message = "[" + _httpStatus + "] Access denied for GitHub repository '" + _data.sourceDescription
+				case 429:
+					message = "[" + _httpStatus + "] Access denied or rate limited for GitHub repository '" + _data.sourceDescription
 							+ "'. Check your github access token or API rate limit.";
 					break;
 				default:
