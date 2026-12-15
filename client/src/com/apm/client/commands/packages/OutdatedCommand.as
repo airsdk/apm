@@ -23,7 +23,7 @@ package com.apm.client.commands.packages
 	import flash.events.EventDispatcher;
 
 	/**
-	 * This command will check the registry to see if any updates are available
+	 * This command will check the repository to see if any updates are available
 	 * for the packages that are currently installed.
 	 */
 	public class OutdatedCommand extends EventDispatcher implements Command

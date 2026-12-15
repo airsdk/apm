@@ -56,6 +56,23 @@ package com.apm.client.commands.packages.processes
 			Log.d( TAG, "start()" );
 			// save all the installed packages into the project file
 			var lockFile:ProjectLock = new ProjectLock();
+			if (APM.config.projectLock != null)
+			{
+				for each (var uninstalledId:String in APM.config.projectLock.uninstalledPackageIdentifiers)
+				{
+					lockFile.addUninstalledPackageIdentifier( uninstalledId );
+				}
+				for each (var previousDep:InstallPackageData in APM.config.projectLock.dependencies)
+				{
+					if (previousDep != null
+							&& previousDep.packageVersion != null
+							&& previousDep.packageVersion.packageDef != null
+							&& previousDep.packageVersion.packageDef.identifier != null)
+					{
+						lockFile.addUninstalledPackageIdentifier( previousDep.packageVersion.packageDef.identifier );
+					}
+				}
+			}
 			for each (var p:InstallPackageData in _installData.packagesToInstall)
 			{
 				var packageVersion:PackageVersion = p.packageVersion;
@@ -97,6 +114,7 @@ package com.apm.client.commands.packages.processes
 
 			var f:File = new File( APM.config.workingDirectory ).resolvePath( ProjectLock.DEFAULT_FILENAME );
 			lockFile.save( f );
+			APM.config.projectLock = lockFile;
 
 			complete();
 		}

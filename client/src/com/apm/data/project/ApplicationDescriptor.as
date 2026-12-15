@@ -431,6 +431,26 @@ package com.apm.data.project
 		}
 
 
+		public function getExtensions():Vector.<String>
+		{
+			var extensions:Vector.<String> = new <String>[];
+			if (_xml == null)
+			{
+				return extensions;
+			}
+			default xml namespace = _airNS;
+			if (_xml.extensions == undefined)
+			{
+				return extensions;
+			}
+			for each (var existingNode:XML in _xml.extensions..extensionID)
+			{
+				extensions.push( existingNode.toString() );
+			}
+			return extensions;
+		}
+
+
 		public function removeAllExtensions():void
 		{
 			default xml namespace = _airNS;
@@ -440,17 +460,21 @@ package com.apm.data.project
 
 		public function removeExtension( extensionIDToRemove:String ):void
 		{
+			if (_xml == null || extensionIDToRemove == null)
+			{
+				return;
+			}
 			default xml namespace = _airNS;
 			if (_xml.extensions == undefined)
 			{
 				return;
 			}
-			for (var i:int = 0; i < _xml.extensions..extensionID.length(); i++)
+			var target:String = extensionIDToRemove.toLowerCase();
+			for (var i:int = _xml.extensions..extensionID.length() - 1; i >= 0; i--)
 			{
-				if (_xml.extensions..extensionID[i].toString() == extensionIDToRemove)
+				if (_xml.extensions..extensionID[i].toString().toLowerCase() == target)
 				{
 					delete _xml.extensions..extensionID[i];
-					return;
 				}
 			}
 //			delete _xml.extensions.(elements.toString() == extensionID)[0];
