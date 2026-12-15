@@ -158,6 +158,11 @@ package com.apm.client.commands.project.processes
 				{
 					if (packageDefinition.packageDef.type == PackageDefinition.TYPE_ANE)
 					{
+						if (isUninstalledPackage( packageDefinition.packageDef.identifier ))
+						{
+							Log.d( TAG, "Skipping uninstalled cached package: " + packageDefinition.packageDef.identifier );
+							continue;
+						}
 						if (APM.config.projectDefinition.shouldIncludePackage( packageDefinition.version ))
 						{
 							includedPackages.push( packageDefinition );
@@ -195,6 +200,23 @@ package com.apm.client.commands.project.processes
 				APM.io.stopSpinner( false, "Error: " + e.message );
 				failure( e.message );
 			}
+		}
+
+
+		private static function isUninstalledPackage( packageIdentifier:String ):Boolean
+		{
+			if (APM.config.projectLock == null || packageIdentifier == null)
+			{
+				return false;
+			}
+			for each (var uninstalledId:String in APM.config.projectLock.uninstalledPackageIdentifiers)
+			{
+				if (PackageIdentifier.isEquivalent( uninstalledId, packageIdentifier ))
+				{
+					return true;
+				}
+			}
+			return false;
 		}
 
 
