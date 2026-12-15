@@ -26,6 +26,60 @@ package com.apm.client.commands.project.processes
 
 		private static const TAG:String = "ApplicationDescriptorGenerationProcess";
 
+		/**
+		 * Prefixes for known dependency extension repositories whose extensions should be
+		 * removed from the application descriptor if not present in the installed apm packages.
+		 */
+		private static const KNOWN_DEPENDENCY_EXTENSION_PREFIXES:Array = [
+			// https://github.com/airnativeextensions/ANE-GooglePlayServices
+			"com.distriqt.playservices.",
+			"com.google.firebase.",
+
+			// https://github.com/airnativeextensions/ANE-GooglePlay
+			"com.google.android.play.",
+
+			// https://github.com/airnativeextensions/ANE-AndroidSupport
+			"androidx.",
+			"com.distriqt.androidx.",
+			"com.distriqt.androidsupport.",
+			"io.insert.koin.",
+
+			// https://github.com/airnativeextensions/ANE-HuaweiMobileServices
+			"com.huawei.hms.",
+
+			// https://github.com/airnativeextensions/ANE-SquareLibs
+			"com.distriqt.square."
+		];
+
+		/**
+		 * Exact identifiers for known dependency extensions (from the repositories above
+		 * and ANE-Bolts) that do not share a common prefix.
+		 */
+		private static const KNOWN_DEPENDENCY_EXTENSION_IDS:Array = [
+			// https://github.com/airnativeextensions/ANE-GooglePlayServices
+			"com.google.android.play",
+
+			// https://github.com/airnativeextensions/ANE-AndroidSupport
+			"com.android.installreferrer",
+			"com.bumptech.glide",
+			"com.google.android.datatransport",
+			"com.google.android.material",
+			"com.google.android.recaptcha",
+			"com.google.code.gson",
+			"com.google.dagger",
+			"com.google.guava",
+			"com.google.protobuflite",
+			"com.jetbrains.kotlin",
+			"com.jetbrains.kotlinx",
+			"io.grpc",
+			"io.reactivex",
+			"org.jacoco",
+			"org.ow2.asm",
+
+			// https://github.com/airnativeextensions/ANE-Bolts
+			"com.distriqt.Bolts"
+		];
+
 
 		////////////////////////////////////////////////////////
 		//  VARIABLES
@@ -98,18 +152,36 @@ package com.apm.client.commands.project.processes
 					}
 				}
 
+				var includedPackages:Vector.<PackageDefinitionFile> = new <PackageDefinitionFile>[];
+				var includedExtensionIDs:Object = {};
 				for each (var packageDefinition:PackageDefinitionFile in ProjectPackageCache.getPackages())
 				{
 					if (packageDefinition.packageDef.type == PackageDefinition.TYPE_ANE)
 					{
 						if (APM.config.projectDefinition.shouldIncludePackage( packageDefinition.version ))
 						{
-							_appDescriptor.addExtension(
-									PackageIdentifier.identifierWithoutVariant( packageDefinition.packageDef.identifier ),
-									APM.config.projectDefinition.shouldDelayLoadPackage( packageDefinition.packageDef.identifier, APM.config.buildType )
-							);
+							includedPackages.push( packageDefinition );
+							includedExtensionIDs[ PackageIdentifier.identifierWithoutVariant( packageDefinition.packageDef.identifier ).toLowerCase() ] = true;
 						}
 					}
+				}
+
+				for each (var existingExtensionID:String in _appDescriptor.getExtensions())
+				{
+					if (!includedExtensionIDs.hasOwnProperty( existingExtensionID.toLowerCase() )
+							&& isKnownDependencyExtension( existingExtensionID ))
+					{
+						Log.d( TAG, "Removing unused dependency extension: " + existingExtensionID );
+						_appDescriptor.removeExtension( existingExtensionID );
+					}
+				}
+
+				for each (var includedPackage:PackageDefinitionFile in includedPackages)
+				{
+					_appDescriptor.addExtension(
+							PackageIdentifier.identifierWithoutVariant( includedPackage.packageDef.identifier ),
+							APM.config.projectDefinition.shouldDelayLoadPackage( includedPackage.packageDef.identifier, APM.config.buildType )
+					);
 				}
 
 				_appDescriptor.save( specifiedDescriptor );
@@ -123,6 +195,31 @@ package com.apm.client.commands.project.processes
 				APM.io.stopSpinner( false, "Error: " + e.message );
 				failure( e.message );
 			}
+		}
+
+
+		public static function isKnownDependencyExtension( extensionID:String ):Boolean
+		{
+			if (extensionID == null || extensionID.length == 0)
+			{
+				return false;
+			}
+			var normalized:String = PackageIdentifier.identifierWithoutVariant( extensionID ).toLowerCase();
+			for each (var prefix:String in KNOWN_DEPENDENCY_EXTENSION_PREFIXES)
+			{
+				if (normalized.indexOf( prefix.toLowerCase() ) == 0)
+				{
+					return true;
+				}
+			}
+			for each (var id:String in KNOWN_DEPENDENCY_EXTENSION_IDS)
+			{
+				if (normalized == id.toLowerCase())
+				{
+					return true;
+				}
+			}
+			return false;
 		}
 
 
